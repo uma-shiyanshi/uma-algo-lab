@@ -76,6 +76,7 @@ jobs:
           echo "seed-genome = $SEED_ARGS"
           END=$((SECONDS + ${{ github.event.inputs.loop_minutes }} * 60))
           i=0
+          FAIL=0
           while [ $SECONDS -lt $END ]; do
             i=$((i+1))
             RUN_UMA_ARGS="$UMA_ARGS"
@@ -90,9 +91,11 @@ jobs:
               --seed $i \
               --pop 4 --gens 1 --elitism 4 \
               --seed-genome "$SEED_ARGS" \
-              --out ga_logs/run_$i || echo "[warn] 第 $i 轮失败，继续"
+              --out ga_logs/run_$i || { echo "::warning::第 $i 轮失败，继续"; FAIL=$((FAIL+1)); }
           done
           echo "回验结束：共 $i 轮"
+          echo "失败轮次: $FAIL"
+          if [ "$FAIL" -ne 0 ]; then echo "::error::$FAIL 轮评估失败，汇总基于不完整轮次"; exit 1; fi
 
       - name: Summarize
         if: always()

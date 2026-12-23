@@ -163,6 +163,7 @@ jobs:
           LOOP_MIN=${{ github.event.inputs.loop_minutes }}
           END=$((SECONDS + LOOP_MIN * 60))
           i=0
+          FAIL=0
           # 分片 seed 段：shard*10000 + i，保证各分片 GA 种子不重叠
           BASE=$((SHARD * 10000))
           while [ $SECONDS -lt $END ] || [ $i -lt 1 ]; do
@@ -180,9 +181,11 @@ jobs:
               --pop ${{ github.event.inputs.pop }} \
               --gens ${{ github.event.inputs.gens }} \
               $ELITISM_ARGS $SEED_GENOME_ARGS $EVAL_ARGS \
-              --out ga_logs/s${SHARD}_run_$i || echo "[warn] 分片 $SHARD 第 $i 轮失败，继续下一轮"
+              --out ga_logs/s${SHARD}_run_$i || { echo "::warning::分片 $SHARD 第 $i 轮失败，继续下一轮"; FAIL=$((FAIL+1)); }
           done
           echo "分片 $SHARD 循环结束：共 $i 轮"
+          echo "失败轮次: $FAIL"
+          if [ "$FAIL" -ne 0 ]; then echo "::error::$FAIL 轮评估失败，汇总基于不完整轮次"; exit 1; fi
 
       - name: Upload GA artifacts
         if: always()
