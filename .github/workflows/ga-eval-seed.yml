@@ -100,7 +100,7 @@ jobs:
       - name: Summarize
         if: always()
         working-directory: umaai-rs
-        run: python3 ../scripts/summarize_seed_eval.py ga_logs
+        run: python3 ../scripts/summarize_seed_eval.py ga_logs "${{ inputs.seeds }}"
 
       - name: Upload artifacts
         if: always()
